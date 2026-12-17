@@ -1,7 +1,9 @@
 package com.nadinee.christmastree.presentation.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,8 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.nadinee.christmastree.R
 import com.nadinee.christmastree.domain.model.StudioSettings
 import com.nadinee.christmastree.presentation.components.CreamToggleRow
 import com.nadinee.christmastree.presentation.theme.ChampagneGold
@@ -39,6 +46,7 @@ import com.nadinee.christmastree.presentation.theme.DeepEvergreen
 import com.nadinee.christmastree.presentation.theme.MutedBurgundy
 import com.nadinee.christmastree.presentation.theme.OnSurfaceMuted
 import com.nadinee.christmastree.presentation.theme.OutlineEvergreen
+import com.nadinee.christmastree.presentation.theme.OutlineGold
 import com.nadinee.christmastree.presentation.theme.SnowWhite
 import com.nadinee.christmastree.presentation.theme.WarmCream
 import com.nadinee.christmastree.presentation.viewmodel.StudioUiState
@@ -197,17 +205,32 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Christmas Tree Generator",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = WarmCream
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.studio_avatar),
+                        contentDescription = "Christmas Studio icon",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, OutlineGold, CircleShape)
                     )
-                    Text(
-                        text = "Christmas Coding Challenge — Day 17",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceMuted
-                    )
+                    Column {
+                        Text(
+                            text = "Christmas Tree Generator",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = WarmCream
+                        )
+                        Text(
+                            text = "Christmas Coding Challenge — Day 17",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnSurfaceMuted
+                        )
+                    }
                 }
                 Text(
                     text = "v1.0",
