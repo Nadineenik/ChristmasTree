@@ -172,40 +172,36 @@ class TreeImageExporter(private val context: Context) {
 
         // Tiers
         geometry.tiers.forEach { tier ->
-            if (tier.isNordic) {
-                strokePaint.color = geometry.trunk.colorArgb.toInt()
-                strokePaint.strokeWidth = tier.trunkBranchWidth
-                val midLeft = (geometry.centerX + tier.leftX) / 2f
-                val midRight = (geometry.centerX + tier.rightX) / 2f
-                val branchPath = Path().apply {
-                    moveTo(geometry.centerX, tier.yBase)
-                    quadTo(midLeft, tier.yBase + 4f, tier.leftX, tier.yBase - 4f)
-                    moveTo(geometry.centerX, tier.yBase)
-                    quadTo(midRight, tier.yBase + 4f, tier.rightX, tier.yBase - 4f)
-                }
-                canvas.drawPath(branchPath, strokePaint)
+            fillPaint.color = tier.boughColorArgb.toInt()
+            val tierW = (tier.rightX - tier.leftX) / 2f
+            val boughPath = Path().apply {
+                moveTo(geometry.centerX, tier.tipY)
+                quadTo(
+                    geometry.centerX - tierW * (if (tier.isNordic) 0.42f else 0.52f),
+                    tier.boughCurveY,
+                    tier.leftX,
+                    tier.yBase + tier.tipLift
+                )
+                quadTo(
+                    geometry.centerX,
+                    tier.boughBottomControlY,
+                    tier.rightX,
+                    tier.yBase + tier.tipLift
+                )
+                quadTo(
+                    geometry.centerX + tierW * (if (tier.isNordic) 0.42f else 0.52f),
+                    tier.boughCurveY,
+                    geometry.centerX,
+                    tier.tipY
+                )
+                close()
+            }
+            canvas.drawPath(boughPath, fillPaint)
 
-                tier.nordicClusters.forEach { c ->
-                    fillPaint.color = c.colorArgb.toInt()
-                    val path = Path().apply {
-                        moveTo(c.cx, c.baseY - c.height)
-                        lineTo(c.cx - c.halfWidth, c.baseY)
-                        lineTo(c.cx + c.halfWidth, c.baseY)
-                        close()
-                    }
-                    canvas.drawPath(path, fillPaint)
-                }
-            } else {
-                fillPaint.color = tier.boughColorArgb.toInt()
-                val tierW = (tier.rightX - tier.leftX) / 2f
-                val boughPath = Path().apply {
-                    moveTo(geometry.centerX, tier.tipY)
-                    quadTo(
-                        geometry.centerX - tierW * 0.52f,
-                        tier.boughCurveY,
-                        tier.leftX,
-                        tier.yBase + tier.tipLift
-                    )
+            if (tier.isNordic) {
+                fillPaint.color = (0xB8 shl 24) or (config.palette.foliageDarkArgb.toInt() and 0x00FFFFFF)
+                val underPath = Path().apply {
+                    moveTo(tier.leftX, tier.yBase + tier.tipLift)
                     quadTo(
                         geometry.centerX,
                         tier.boughBottomControlY,
@@ -213,39 +209,39 @@ class TreeImageExporter(private val context: Context) {
                         tier.yBase + tier.tipLift
                     )
                     quadTo(
-                        geometry.centerX + tierW * 0.52f,
-                        tier.boughCurveY,
                         geometry.centerX,
-                        tier.tipY
+                        tier.boughBottomControlY + 4f,
+                        tier.leftX,
+                        tier.yBase + tier.tipLift
                     )
                     close()
                 }
-                canvas.drawPath(boughPath, fillPaint)
+                canvas.drawPath(underPath, fillPaint)
+            }
 
-                tier.sprigs.forEach { sprig ->
-                    strokePaint.strokeWidth = 1.8f
-                    val count = sprig.needleLengths.size
-                    for (n in 0 until count) {
-                        val nt = n.toFloat() / max(1, count - 1)
-                        val nx = sprig.base.x + (sprig.tip.x - sprig.base.x) * nt
-                        val ny = sprig.base.y + (sprig.tip.y - sprig.base.y) * nt
-                        val nLen = sprig.needleLengths[n]
-                        strokePaint.color = sprig.colorsArgb[n].toInt()
-                        canvas.drawLine(
-                            nx,
-                            ny,
-                            nx - nLen * 0.75f + sprig.direction * 2f,
-                            ny + nLen * 0.65f,
-                            strokePaint
-                        )
-                        canvas.drawLine(
-                            nx,
-                            ny,
-                            nx + nLen * 0.75f + sprig.direction * 2f,
-                            ny + nLen * 0.65f,
-                            strokePaint
-                        )
-                    }
+            tier.sprigs.forEach { sprig ->
+                strokePaint.strokeWidth = if (tier.isNordic) 1.5f else 1.8f
+                val count = sprig.needleLengths.size
+                for (n in 0 until count) {
+                    val nt = n.toFloat() / max(1, count - 1)
+                    val nx = sprig.base.x + (sprig.tip.x - sprig.base.x) * nt
+                    val ny = sprig.base.y + (sprig.tip.y - sprig.base.y) * nt
+                    val nLen = sprig.needleLengths[n]
+                    strokePaint.color = sprig.colorsArgb[n].toInt()
+                    canvas.drawLine(
+                        nx,
+                        ny,
+                        nx - nLen * 0.75f + sprig.direction * 2f,
+                        ny + nLen * 0.65f,
+                        strokePaint
+                    )
+                    canvas.drawLine(
+                        nx,
+                        ny,
+                        nx + nLen * 0.75f + sprig.direction * 2f,
+                        ny + nLen * 0.65f,
+                        strokePaint
+                    )
                 }
             }
 
@@ -378,16 +374,18 @@ class TreeImageExporter(private val context: Context) {
         canvas.translate(x, y)
         when (type) {
             OrnamentType.BALLS -> {
-                fill.shader = RadialGradient(
-                    -r * 0.3f,
-                    -r * 0.3f,
-                    r,
-                    intArrayOf(0xFFFFFFFF.toInt(), color, 0xFF102F29.toInt()),
-                    floatArrayOf(0f, 0.3f, 1f),
-                    Shader.TileMode.CLAMP
+                fill.setShader(
+                    RadialGradient(
+                        -r * 0.3f,
+                        -r * 0.3f,
+                        r,
+                        intArrayOf(0xFFFFFFFF.toInt(), color, 0xFF102F29.toInt()),
+                        floatArrayOf(0f, 0.3f, 1f),
+                        Shader.TileMode.CLAMP
+                    )
                 )
                 canvas.drawCircle(0f, 0f, r, fill)
-                fill.shader = null
+                fill.setShader(null)
                 fill.color = 0xFFD8B978.toInt()
                 canvas.drawRect(-r * 0.28f, -r - 2.2f, r * 0.28f, -r + 0.3f, fill)
             }

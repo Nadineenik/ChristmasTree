@@ -173,8 +173,12 @@ object TreeGeometryGenerator {
             ry = if (compact) 7f else 14f
         )
 
-        val trunkW = max(if (compact) 6f else 12f, maxHalfW * 0.12f)
-        val trunkH = if (isNordic) treeH * 0.75f else treeH * 0.15f
+        val trunkW = if (isNordic) {
+            max(if (compact) 4.5f else 9f, maxHalfW * 0.085f)
+        } else {
+            max(if (compact) 6f else 12f, maxHalfW * 0.12f)
+        }
+        val trunkH = if (isNordic) treeH * 0.22f else treeH * 0.15f
         val trunk = TrunkGeometry(
             left = cx - trunkW / 2f,
             top = bottomY - trunkH,
@@ -183,7 +187,7 @@ object TreeGeometryGenerator {
             colorArgb = pal.trunkArgb
         )
 
-        val canopyBottom = bottomY - treeH * 0.11f
+        val canopyBottom = bottomY - treeH * (if (isNordic) 0.14f else 0.11f)
         val canopyH = canopyBottom - topY
         val anchors = mutableListOf<BranchAnchor>()
         val tiers = mutableListOf<TreeTierGeometry>()
@@ -192,21 +196,25 @@ object TreeGeometryGenerator {
         for (i in 0 until tiersCount) {
             val t = i.toFloat() / max(1, tiersCount - 1)
             val yBase = canopyBottom - t * canopyH
-            val taper = (1f - t * 0.84f).toDouble().pow(0.95).toFloat()
-            val tierWidth = maxHalfW * taper * (if (isNordic) 0.92f else 1.0f)
+            val taper = if (isNordic) {
+                (1f - t * 0.86f).toDouble().pow(1.05).toFloat()
+            } else {
+                (1f - t * 0.84f).toDouble().pow(0.95).toFloat()
+            }
+            val tierWidth = maxHalfW * taper * (if (isNordic) 0.90f else 1.0f)
             val tierDrop = (canopyH / tiersCount) * when {
-                isNordic -> 0.85f
+                isNordic -> 1.12f
                 isFantasy -> 1.35f
                 else -> 1.55f
             }
-            val tipY = yBase - tierDrop * 1.15f
+            val tipY = yBase - tierDrop * (if (isNordic) 1.02f else 1.15f)
             if (i == tiersCount - 1) {
                 topApexY = tipY
             }
 
             val jitterScale = if (compact) 6f else 14f
-            val jitterL = (rng.nextFloat() - 0.5f) * jitterScale * organicAmt
-            val jitterR = (rng.nextFloat() - 0.5f) * jitterScale * organicAmt
+            val jitterL = (rng.nextFloat() - 0.5f) * jitterScale * organicAmt * (if (isNordic) 0.55f else 1f)
+            val jitterR = (rng.nextFloat() - 0.5f) * jitterScale * organicAmt * (if (isNordic) 0.55f else 1f)
             val leftX = (cx - tierWidth + jitterL).coerceAtLeast(8f)
             val rightX = (cx + tierWidth + jitterR).coerceAtMost(safeW - 8f)
 
@@ -214,20 +222,34 @@ object TreeGeometryGenerator {
             val sprigs = mutableListOf<NeedleSprig>()
 
             if (isNordic) {
-                val needleSegs = if (compact) 4 else 6
-                val needleScale = if (compact) 0.55f else 1f
-                for (s in 0..needleSegs) {
-                    val st = (s.toFloat() / needleSegs) * 2f - 1f
-                    val bx = (cx + st * tierWidth * 0.9f).coerceIn(leftX + 4f, rightX - 4f)
-                    val by = yBase + (1f - abs(st)) * 2f - abs(st) * 3f
+                val sprigCount = max(4, ((if (compact) 5f else 7f) * (1f - t * 0.42f)).roundToInt())
+                for (s in 0 until sprigCount) {
+                    val st = (s.toFloat() / max(1, sprigCount - 1)) * 2f - 1f
+                    val bx = (cx + st * tierWidth * 0.84f).coerceIn(leftX + 4f, rightX - 4f)
+                    val by = yBase - (1f - abs(st)) * (if (compact) 2.5f else 5f) + abs(st) * (if (compact) 2.5f else 4.5f)
                     anchors += BranchAnchor(bx, by, t, leftX, rightX)
-                    nordicClusters += NordicCluster(
-                        cx = bx,
-                        baseY = by + 7f * needleScale,
-                        halfWidth = 13f * needleScale * (1f - t * 0.4f),
-                        height = 16f * needleScale * (1f - t * 0.35f),
-                        colorArgb = if (s % 2 == 0) pal.foliageMidArgb else pal.foliageLightArgb
-                    )
+
+                    // Subtle Scandinavian pine-needle wisps along the outer wing tips
+                    if (abs(st) >= 0.42f) {
+                        val sprigLen = ((if (compact) 6f else 12f) + rng.nextFloat() * 3f) * (1f - t * 0.35f)
+                        val dir = sign(st)
+                        val needlePairs = if (compact) 3 else 4
+                        val lengths = ArrayList<Float>(needlePairs)
+                        val colors = ArrayList<Long>(needlePairs)
+                        for (n in 0 until needlePairs) {
+                            val nt = n.toFloat() / max(1, needlePairs - 1)
+                            val nLen = ((if (compact) 3.2f else 6.2f) - nt * 2.4f) * (1f - t * 0.25f)
+                            lengths += nLen
+                            colors += if (n % 2 == 0) pal.foliageLightArgb else pal.foliageMidArgb
+                        }
+                        sprigs += NeedleSprig(
+                            base = Point2D(bx, by),
+                            tip = Point2D(bx + dir * sprigLen * 0.68f, by + sprigLen * 0.32f),
+                            direction = dir,
+                            needleLengths = lengths,
+                            colorsArgb = colors
+                        )
+                    }
                 }
             } else {
                 val sprigCount = max(4, ((if (compact) 6f else 9f) * (1f - t * 0.45f)).roundToInt())
@@ -292,9 +314,21 @@ object TreeGeometryGenerator {
                 }
             }
 
-            val curveY = if (isFantasy) yBase - tierDrop * 0.35f else yBase - tierDrop * 0.12f
-            val tipLift = if (isFantasy) (if (compact) -4f else -8f) else (if (compact) 4f else 8f)
-            val bottomCtrlY = yBase + (if (isFantasy) 2f else if (compact) 9f else 16f)
+            val curveY = when {
+                isNordic -> yBase - tierDrop * 0.28f
+                isFantasy -> yBase - tierDrop * 0.35f
+                else -> yBase - tierDrop * 0.12f
+            }
+            val tipLift = when {
+                isNordic -> if (compact) 2.5f else 5f
+                isFantasy -> if (compact) -4f else -8f
+                else -> if (compact) 4f else 8f
+            }
+            val bottomCtrlY = when {
+                isNordic -> yBase - (if (compact) 3.5f else 7f)
+                isFantasy -> yBase + 2f
+                else -> yBase + (if (compact) 9f else 16f)
+            }
 
             tiers += TreeTierGeometry(
                 tierIndex = i,
@@ -306,7 +340,11 @@ object TreeGeometryGenerator {
                 boughCurveY = curveY,
                 boughBottomControlY = bottomCtrlY,
                 tipLift = tipLift,
-                boughColorArgb = if (i % 2 == 0) pal.foliageDarkArgb else pal.foliageMidArgb,
+                boughColorArgb = if (isNordic) {
+                    if (i % 2 == 0) pal.foliageMidArgb else pal.foliageLightArgb
+                } else {
+                    if (i % 2 == 0) pal.foliageDarkArgb else pal.foliageMidArgb
+                },
                 isNordic = isNordic,
                 trunkBranchWidth = max(if (compact) 1.5f else 2f, (if (compact) 2.5f else 4f) * (1f - t * 0.6f)),
                 nordicClusters = nordicClusters,

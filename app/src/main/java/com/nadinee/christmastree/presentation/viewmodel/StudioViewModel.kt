@@ -36,16 +36,26 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private val toastFlow = MutableStateFlow<String?>(null)
     private val exportingFlow = MutableStateFlow(false)
+    private val activeOverrideFlow = MutableStateFlow<TreeConfig?>(null)
 
     val uiState: StateFlow<StudioUiState> = combine(
         repository.activeTree,
+        activeOverrideFlow,
         repository.savedTrees,
         repository.settings,
         toastFlow,
         exportingFlow
-    ) { active, saved, settings, toast, exporting ->
+    ) { values ->
+        val storedActive = values[0] as TreeConfig
+        val overrideActive = values[1] as TreeConfig?
+        @Suppress("UNCHECKED_CAST")
+        val saved = values[2] as List<SavedTree>
+        val settings = values[3] as StudioSettings
+        val toast = values[4] as String?
+        val exporting = values[5] as Boolean
+
         StudioUiState(
-            activeTree = active,
+            activeTree = overrideActive ?: storedActive,
             savedTrees = saved,
             settings = settings,
             toastMessage = toast,
@@ -53,31 +63,33 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = StudioUiState()
     )
 
+    private fun applyActiveTree(next: TreeConfig) {
+        val clean = next.sanitized()
+        activeOverrideFlow.value = clean
+        viewModelScope.launch {
+            repository.saveActiveTree(clean)
+        }
+    }
+
     fun generateNewTree(keepStyleAndPalette: Boolean) {
         val next = generateRandomTree(uiState.value.activeTree, keepStyleAndPalette)
-        viewModelScope.launch {
-            repository.saveActiveTree(next)
-        }
+        applyActiveTree(next)
     }
 
     fun randomizeSeed() {
         val next = uiState.value.activeTree.copy(
             seed = (1000..9999).random()
         )
-        viewModelScope.launch {
-            repository.saveActiveTree(next)
-        }
+        applyActiveTree(next)
     }
 
     fun updateTree(transform: (TreeConfig) -> TreeConfig) {
         val updated = transform(uiState.value.activeTree).sanitized()
-        viewModelScope.launch {
-            repository.saveActiveTree(updated)
-        }
+        applyActiveTree(updated)
     }
 
     fun saveCurrentTreeToFavorites() {
@@ -88,9 +100,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openSavedTree(tree: SavedTree) {
-        viewModelScope.launch {
-            repository.saveActiveTree(tree.config)
-        }
+        applyActiveTree(tree.config)
     }
 
     fun deleteSavedTree(id: String) {

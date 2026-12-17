@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nadinee.christmastree.domain.model.TreeConfig
@@ -144,6 +145,34 @@ fun PreviewShareScreen(
                 config = previewConfig,
                 settings = uiState.settings
             )
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(CircleShape)
+                    .background(DarkForest.copy(alpha = 0.85f))
+                    .border(1.dp, OutlineEvergreen, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = previewConfig.style.displayName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WarmCream
+                )
+                Text(
+                    text = "·",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnSurfaceMuted
+                )
+                Text(
+                    text = "#${previewConfig.seed}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = ChampagneGold
+                )
+            }
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = uiState.toastMessage != null,

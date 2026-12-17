@@ -31,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,11 +51,9 @@ import com.nadinee.christmastree.graphics.ProceduralTreeCanvas
 import com.nadinee.christmastree.presentation.theme.ChampagneGold
 import com.nadinee.christmastree.presentation.theme.DarkForest
 import com.nadinee.christmastree.presentation.theme.DeepEvergreen
-import com.nadinee.christmastree.presentation.theme.MutedBurgundy
 import com.nadinee.christmastree.presentation.theme.OnSurfaceMuted
 import com.nadinee.christmastree.presentation.theme.OutlineEvergreen
 import com.nadinee.christmastree.presentation.theme.OutlineGold
-import com.nadinee.christmastree.presentation.theme.SnowWhite
 import com.nadinee.christmastree.presentation.theme.WarmCream
 import com.nadinee.christmastree.presentation.viewmodel.StudioUiState
 
@@ -255,60 +252,71 @@ fun SavedTreesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    onClick = { onOpenTree(item) },
-                                    shape = CircleShape,
-                                    color = ChampagneGold
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(ChampagneGold)
+                                        .clickable { onOpenTree(item) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "Open",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = DarkForest,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        color = DarkForest
                                     )
                                 }
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    IconButton(
-                                        onClick = { onEditTree(item) },
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(26.dp)
                                             .clip(CircleShape)
                                             .background(DarkForest)
+                                            .border(1.dp, OutlineEvergreen.copy(alpha = 0.7f), CircleShape)
+                                            .clickable { onEditTree(item) },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Edit,
                                             contentDescription = "Edit ${item.name}",
                                             tint = WarmCream,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
-                                    IconButton(
-                                        onClick = { onShareTree(item) },
+                                    Box(
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(26.dp)
                                             .clip(CircleShape)
                                             .background(DarkForest)
+                                            .border(1.dp, OutlineEvergreen.copy(alpha = 0.7f), CircleShape)
+                                            .clickable { onShareTree(item) },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.IosShare,
                                             contentDescription = "Share ${item.name}",
                                             tint = WarmCream,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
-                                    IconButton(
-                                        onClick = { onDeleteTree(item) },
+                                    Box(
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(26.dp)
                                             .clip(CircleShape)
                                             .background(DarkForest)
+                                            .border(1.dp, OutlineEvergreen.copy(alpha = 0.7f), CircleShape)
+                                            .clickable { onDeleteTree(item) },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Delete,
                                             contentDescription = "Delete ${item.name}",
                                             tint = OnSurfaceMuted,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
                                 }

@@ -59,7 +59,6 @@ fun ChristmasStudioApp(
     viewModel: StudioViewModel = viewModel()
 ) {
     val navController = rememberNavController()
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Routes.STUDIO
     val context = LocalContext.current
@@ -77,6 +76,7 @@ fun ChristmasStudioApp(
                 startDestination = Routes.STUDIO
             ) {
                 composable(Routes.STUDIO) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     StudioScreen(
                         uiState = uiState,
                         onGenerateNew = viewModel::generateNewTree,
@@ -94,6 +94,7 @@ fun ChristmasStudioApp(
                 }
 
                 composable(Routes.CUSTOMIZE) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     CustomizeScreen(
                         uiState = uiState,
                         onUpdateTree = viewModel::updateTree,
@@ -104,6 +105,7 @@ fun ChristmasStudioApp(
                 }
 
                 composable(Routes.GALLERY) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     SavedTreesScreen(
                         uiState = uiState,
                         onOpenTree = { saved ->
@@ -132,6 +134,7 @@ fun ChristmasStudioApp(
                 }
 
                 composable(Routes.SETTINGS) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     SettingsScreen(
                         uiState = uiState,
                         onUpdateSettings = viewModel::updateSettings,
@@ -140,6 +143,7 @@ fun ChristmasStudioApp(
                 }
 
                 composable(Routes.PREVIEW) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     PreviewShareScreen(
                         uiState = uiState,
                         onBack = { navController.popBackStack() },

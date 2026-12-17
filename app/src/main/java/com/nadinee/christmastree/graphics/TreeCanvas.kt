@@ -18,7 +18,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -193,49 +192,35 @@ fun ProceduralTreeCanvas(
 
             // 4. Tiers, pine-needle sprigs, fantasy garlands, snow tufts
             geom.tiers.forEach { tier ->
-                if (tier.isNordic) {
-                    val trunkColor = Color(geom.trunk.colorArgb)
-                    val branchPath = Path().apply {
-                        moveTo(geom.centerX, tier.yBase)
-                        quadraticTo(
-                            (geom.centerX + tier.leftX) / 2f,
-                            tier.yBase + 4f,
-                            tier.leftX,
-                            tier.yBase - 4f
-                        )
-                        moveTo(geom.centerX, tier.yBase)
-                        quadraticTo(
-                            (geom.centerX + tier.rightX) / 2f,
-                            tier.yBase + 4f,
-                            tier.rightX,
-                            tier.yBase - 4f
-                        )
-                    }
-                    drawPath(
-                        path = branchPath,
-                        color = trunkColor,
-                        style = Stroke(width = tier.trunkBranchWidth, cap = StrokeCap.Round)
+                val tierHalfW = (tier.rightX - tier.leftX) / 2f
+                val boughPath = Path().apply {
+                    moveTo(geom.centerX, tier.tipY)
+                    quadraticTo(
+                        geom.centerX - tierHalfW * (if (tier.isNordic) 0.42f else 0.52f),
+                        tier.boughCurveY,
+                        tier.leftX,
+                        tier.yBase + tier.tipLift
                     )
+                    quadraticTo(
+                        geom.centerX,
+                        tier.boughBottomControlY,
+                        tier.rightX,
+                        tier.yBase + tier.tipLift
+                    )
+                    quadraticTo(
+                        geom.centerX + tierHalfW * (if (tier.isNordic) 0.42f else 0.52f),
+                        tier.boughCurveY,
+                        geom.centerX,
+                        tier.tipY
+                    )
+                    close()
+                }
+                drawPath(boughPath, color = Color(tier.boughColorArgb))
 
-                    tier.nordicClusters.forEach { cluster ->
-                        val clusterPath = Path().apply {
-                            moveTo(cluster.cx, cluster.baseY - cluster.height)
-                            lineTo(cluster.cx - cluster.halfWidth, cluster.baseY)
-                            lineTo(cluster.cx + cluster.halfWidth, cluster.baseY)
-                            close()
-                        }
-                        drawPath(clusterPath, color = Color(cluster.colorArgb))
-                    }
-                } else {
-                    val tierHalfW = (tier.rightX - tier.leftX) / 2f
-                    val boughPath = Path().apply {
-                        moveTo(geom.centerX, tier.tipY)
-                        quadraticTo(
-                            geom.centerX - tierHalfW * 0.52f,
-                            tier.boughCurveY,
-                            tier.leftX,
-                            tier.yBase + tier.tipLift
-                        )
+                if (tier.isNordic) {
+                    // Subtle darker pine underside shadow along the Scandinavian wing edge
+                    val underPath = Path().apply {
+                        moveTo(tier.leftX, tier.yBase + tier.tipLift)
                         quadraticTo(
                             geom.centerX,
                             tier.boughBottomControlY,
@@ -243,40 +228,40 @@ fun ProceduralTreeCanvas(
                             tier.yBase + tier.tipLift
                         )
                         quadraticTo(
-                            geom.centerX + tierHalfW * 0.52f,
-                            tier.boughCurveY,
                             geom.centerX,
-                            tier.tipY
+                            tier.boughBottomControlY + (if (compact) 2f else 4f),
+                            tier.leftX,
+                            tier.yBase + tier.tipLift
                         )
                         close()
                     }
-                    drawPath(boughPath, color = Color(tier.boughColorArgb))
+                    drawPath(underPath, color = Color(config.palette.foliageDarkArgb).copy(alpha = 0.72f))
+                }
 
-                    tier.sprigs.forEach { sprig ->
-                        val count = sprig.needleLengths.size
-                        for (n in 0 until count) {
-                            val nt = n.toFloat() / max(1, count - 1)
-                            val nx = sprig.base.x + (sprig.tip.x - sprig.base.x) * nt
-                            val ny = sprig.base.y + (sprig.tip.y - sprig.base.y) * nt
-                            val nLen = sprig.needleLengths[n]
-                            val needleColor = Color(sprig.colorsArgb[n])
-                            val strokeW = if (compact) 1.2f else 1.8f
+                tier.sprigs.forEach { sprig ->
+                    val count = sprig.needleLengths.size
+                    for (n in 0 until count) {
+                        val nt = n.toFloat() / max(1, count - 1)
+                        val nx = sprig.base.x + (sprig.tip.x - sprig.base.x) * nt
+                        val ny = sprig.base.y + (sprig.tip.y - sprig.base.y) * nt
+                        val nLen = sprig.needleLengths[n]
+                        val needleColor = Color(sprig.colorsArgb[n])
+                        val strokeW = if (compact) 1.2f else if (tier.isNordic) 1.5f else 1.8f
 
-                            drawLine(
-                                color = needleColor,
-                                start = Offset(nx, ny),
-                                end = Offset(nx - nLen * 0.75f + sprig.direction * 2f, ny + nLen * 0.65f),
-                                strokeWidth = strokeW,
-                                cap = StrokeCap.Round
-                            )
-                            drawLine(
-                                color = needleColor,
-                                start = Offset(nx, ny),
-                                end = Offset(nx + nLen * 0.75f + sprig.direction * 2f, ny + nLen * 0.65f),
-                                strokeWidth = strokeW,
-                                cap = StrokeCap.Round
-                            )
-                        }
+                        drawLine(
+                            color = needleColor,
+                            start = Offset(nx, ny),
+                            end = Offset(nx - nLen * 0.75f + sprig.direction * 2f, ny + nLen * 0.65f),
+                            strokeWidth = strokeW,
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = needleColor,
+                            start = Offset(nx, ny),
+                            end = Offset(nx + nLen * 0.75f + sprig.direction * 2f, ny + nLen * 0.65f),
+                            strokeWidth = strokeW,
+                            cap = StrokeCap.Round
+                        )
                     }
                 }
 
@@ -473,7 +458,7 @@ private fun DrawScope.drawCanvasOrnament(
                 val w = max(2.2f, r * 0.46f)
                 val canePath = Path().apply {
                     arcTo(
-                        rect = Rect(-r * 0.46f, -r * 0.76f, r * 0.46f, r * 0.16f),
+                        rect = androidx.compose.ui.geometry.Rect(-r * 0.46f, -r * 0.76f, r * 0.46f, r * 0.16f),
                         startAngleDegrees = 180f,
                         sweepAngleDegrees = 180f,
                         forceMoveTo = false

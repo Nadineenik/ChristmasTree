@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,11 +29,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Redeem
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,14 +46,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.nadinee.christmastree.domain.model.BranchDensity
 import com.nadinee.christmastree.domain.model.BranchLength
@@ -98,6 +109,25 @@ fun CustomizeScreen(
 ) {
     var selectedTab by remember { mutableStateOf(CustomizeTab.SHAPE) }
     val config = uiState.activeTree
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var previewSize by remember { mutableStateOf(IntSize.Zero) }
+
+    fun updateZoom(targetZoom: Float, panDelta: Offset = Offset.Zero) {
+        val nextZoom = targetZoom.coerceIn(1f, 3f)
+        if (nextZoom <= 1.01f) {
+            zoom = 1f
+            pan = Offset.Zero
+        } else {
+            val maxPanX = (previewSize.width * (nextZoom - 1f)) / 2f
+            val maxPanY = (previewSize.height * (nextZoom - 1f)) / 2f
+            zoom = nextZoom
+            pan = Offset(
+                x = (pan.x + panDelta.x).coerceIn(-maxPanX, maxPanX),
+                y = (pan.y + panDelta.y).coerceIn(-maxPanY, maxPanY)
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -154,7 +184,7 @@ fun CustomizeScreen(
             }
         }
 
-        // Live Canvas Preview
+        // Live Canvas Preview with Pinch/Double-Tap Zoom & Controls
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -162,10 +192,33 @@ fun CustomizeScreen(
                 .clip(RoundedCornerShape(24.dp))
                 .background(DeepEvergreen)
                 .border(1.dp, OutlineEvergreen.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+                .onSizeChanged { previewSize = it }
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, panChange, zoomChange, _ ->
+                        updateZoom(zoom * zoomChange, panChange)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            if (zoom > 1.2f) {
+                                updateZoom(1f)
+                            } else {
+                                updateZoom(2.1f)
+                            }
+                        }
+                    )
+                }
         ) {
             ProceduralTreeCanvas(
                 config = config,
-                settings = uiState.settings
+                settings = uiState.settings,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = pan.x
+                    translationY = pan.y
+                }
             )
 
             Box(
@@ -182,6 +235,57 @@ fun CustomizeScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = WarmCream
                 )
+            }
+
+            // Zoom Controls Pill (bottom-right)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(CircleShape)
+                    .background(DarkForest.copy(alpha = 0.88f))
+                    .border(1.dp, OutlineEvergreen, CircleShape)
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = zoom > 1.05f) { updateZoom(zoom - 0.5f) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Remove,
+                        contentDescription = "Zoom out",
+                        tint = if (zoom > 1.05f) WarmCream else OnSurfaceMuted.copy(alpha = 0.4f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                Text(
+                    text = "${zoom.formatOneDecimal()}x",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = if (zoom > 1.05f) ChampagneGold else OnSurfaceMuted,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { updateZoom(1f) }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = zoom < 2.95f) { updateZoom(zoom + 0.5f) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Zoom in",
+                        tint = if (zoom < 2.95f) ChampagneGold else OnSurfaceMuted.copy(alpha = 0.4f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
 
             Row(
