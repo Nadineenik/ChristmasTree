@@ -2,11 +2,23 @@
 
 **Christmas Coding Challenge — Day 17**
 
+<p align="center">
+  <img src="docs/screenshots/banner.png" alt="Christmas Tree Generator showcase banner" width="100%" />
+</p>
+
 Интерактивное оффлайн-приложение для Android на **Kotlin + Jetpack Compose**, которое процедурно генерирует уникальные рождественские ёлки на Compose `Canvas`. Вместо готовых картинок каждая ёлка рисуется динамически по детерминированному `seed` и выбранным параметрам формы, веток, украшений, гирлянд, палитры и снегопада.
 
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/studio_avatar.jpg" alt="Christmas Studio icon" width="160" />
+  <img src="app/src/main/res/drawable/studio_avatar.jpg" alt="Christmas Studio icon" width="120" />
 </p>
+
+---
+
+## 📱 Скриншоты
+
+| Studio | Customize | My Trees | Settings |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/studio.png" alt="Studio Screen" width="210" /> | <img src="docs/screenshots/customize.png" alt="Customize Your Tree Screen" width="210" /> | <img src="docs/screenshots/my-trees.png" alt="My Trees Gallery Screen" width="210" /> | <img src="docs/screenshots/settings.png" alt="Studio Settings Screen" width="210" /> |
 
 ---
 
@@ -15,12 +27,12 @@
 - **Процедурная генерация по seed**: одинаковый `seed` и параметры всегда дают идентичную ёлку.
 - **Случайная генерация**: кнопка **Generate New Tree** (и тап по холсту) с режимом **Keep Style & Palette**.
 - **Гибкая кастомизация (6 вкладок)**:
-    - **Shape**: высота (`Small` / `Medium` / `Large`), ширина (`Slim` / `Balanced` / `Wide`), густота (`Sparse` / `Medium` / `Dense`), длина веток (`Short` / `Medium` / `Long`) и симметрия (`Regular` / `Organic`).
-    - **Style**: `Classic Fir`, `Nordic Pine` (многоярусная скандинавская ель с плавными изогнутыми лапами и тонкими хвоинками на кончиках), `Snowy Tree` и `Fantasy Tree` (с золотыми гирляндами).
-    - **Ornaments**: количество (`0–48`), размер (`0.6x–1.5x`), распределение (`Balanced` / `Crown` / `Cascade`) и 6 типов игрушек (`Christmas Balls`, `Golden Stars`, `Small Bells`, `Snowflakes`, `Candy Canes`, `Tiny Gifts`).
-    - **Palette**: 5 праздничных палитр (`Classic Christmas`, `Nordic Winter`, `Golden Christmas`, `Candy Christmas`, `Frozen Christmas`).
-    - **Lights**: включение, плотность, яркость, палитра (`Warm Gold` / `Festive` / `Frost`) и мерцание.
-    - **Snow**: снег на ветках, падающий снег и его интенсивность (`Low` / `Medium` / `High`).
+  - **Shape**: высота (`Small` / `Medium` / `Large`), ширина (`Slim` / `Balanced` / `Wide`), густота (`Sparse` / `Medium` / `Dense`), длина веток (`Short` / `Medium` / `Long`) и симметрия (`Regular` / `Organic`).
+  - **Style**: `Classic Fir`, `Nordic Pine` (многоярусная скандинавская ель с плавными изогнутыми лапами и тонкими хвоинками на кончиках), `Snowy Tree` и `Fantasy Tree` (с золотыми гирляндами).
+  - **Ornaments**: количество (`0–48`), размер (`0.6x–1.5x`), распределение (`Balanced` / `Crown` / `Cascade`) и 6 типов игрушек (`Christmas Balls`, `Golden Stars`, `Small Bells`, `Snowflakes`, `Candy Canes`, `Tiny Gifts`).
+  - **Palette**: 5 праздничных палитр (`Classic Christmas`, `Nordic Winter`, `Golden Christmas`, `Candy Christmas`, `Frozen Christmas`).
+  - **Lights**: включение, плотность, яркость, палитра (`Warm Gold` / `Festive` / `Frost`) и мерцание.
+  - **Snow**: снег на ветках, падающий снег и его интенсивность (`Low` / `Medium` / `High`).
 - **Масштабирование в кастомизации**: жест щипка (pinch-to-zoom `1.0x–3.0x`), перетаскивание, двойной тап и компактные кнопки `- / 1.0x / +`.
 - **Галерея «My Trees»**: сохранение избранных ёлок (до 24 записей), быстрый просмотр, повторное открытие, редактирование, шаринг и удаление.
 - **Studio Preview & Export**: чистый полноэкранный предпросмотр с бейджем `#seed`, переключением снега, сохранением PNG (`1080×1350`) в галерею (`MediaStore`) и системным шарингом через `FileProvider`.
